@@ -55,6 +55,18 @@ class MenuEditorController extends Controller
         return redirect()->route('admin.menu.index')->with('status', 'Menú actualizado.');
     }
 
+    /** Aplica la organización recomendada del código sobre el menú vigente, conservando lo personalizado. */
+    public function applyRecommended(Request $request): RedirectResponse
+    {
+        $admin = $this->authorizeSuper($request);
+        $before = $this->summary(MenuStructure::load());
+        $groups = MenuStructure::applyRecommended();
+        MenuStructure::saveStructure($groups);
+        AdminAuditLog::record('updated', 'Menu', null, ['estructura' => [$before, $this->summary($groups)]], $admin, ['summary' => 'Aplicó la organización recomendada del menú del panel']);
+
+        return redirect()->route('admin.menu.index')->with('status', 'Organización recomendada aplicada: conservamos tus nombres, iconos y enlaces propios.');
+    }
+
     public function reset(Request $request): RedirectResponse
     {
         $admin = $this->authorizeSuper($request);

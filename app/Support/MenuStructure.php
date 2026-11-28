@@ -17,11 +17,11 @@ final class MenuStructure
 {
     /** Accesos del menú que no son una pantalla del grid: etiqueta, icono, ruta y patrón de activo. */
     public const SPECIALS = [
-        'rbac-matrix' => ['label' => 'Permisos por rol', 'icon' => 'adjustments-horizontal', 'route' => 'admin.rbac.matrix.index', 'pattern' => 'admin.rbac.matrix.*'],
-        'rbac-users' => ['label' => 'Permisos por usuario', 'icon' => 'finger-print', 'route' => 'admin.rbac.users.index', 'pattern' => 'admin.rbac.users.*'],
-        'system-settings' => ['label' => 'Parámetros del sistema', 'icon' => 'cog-6-tooth', 'route' => 'admin.system-settings.edit', 'pattern' => 'admin.system-settings.*'],
-        'pulse' => ['label' => 'Pulse (métricas)', 'icon' => 'bolt', 'route' => 'pulse', 'pattern' => 'pulse'],
-        'menu-editor' => ['label' => 'Menú del panel', 'icon' => 'list-bullet', 'route' => 'admin.menu.index', 'pattern' => 'admin.menu.*'],
+        'rbac-matrix' => ['label' => 'Permisos por rol', 'icon' => 'adjustments-horizontal', 'route' => 'admin.rbac.matrix.index', 'pattern' => 'admin.rbac.matrix.*', 'group' => 'access'],
+        'rbac-users' => ['label' => 'Permisos por usuario', 'icon' => 'finger-print', 'route' => 'admin.rbac.users.index', 'pattern' => 'admin.rbac.users.*', 'group' => 'access'],
+        'system-settings' => ['label' => 'Parámetros del sistema', 'icon' => 'cog-6-tooth', 'route' => 'admin.system-settings.edit', 'pattern' => 'admin.system-settings.*', 'group' => 'system'],
+        'pulse' => ['label' => 'Pulse (métricas)', 'icon' => 'bolt', 'route' => 'pulse', 'pattern' => 'pulse', 'group' => 'system'],
+        'menu-editor' => ['label' => 'Menú del panel', 'icon' => 'list-bullet', 'route' => 'admin.menu.index', 'pattern' => 'admin.menu.*', 'group' => 'system'],
     ];
 
     /** El editor nunca se puede ocultar: si no, nadie podría arreglar un menú mal configurado. */
@@ -38,12 +38,54 @@ final class MenuStructure
                     $items[] = self::item('screen', $screen);
                 }
             }
-            if (($g['key'] ?? '') === 'system') {
-                foreach (array_keys(self::SPECIALS) as $special) {
+            foreach (self::SPECIALS as $special => $def) {
+                if (($def['group'] ?? 'system') === ($g['key'] ?? '')) {
                     $items[] = self::item('special', $special);
                 }
             }
             $groups[] = ['key' => $g['key'], 'label' => $g['label'], 'icon' => $g['icon'] ?? 'squares-2x2', 'visible' => true, 'items' => $items];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * La organización recomendada (la del código) aplicada sobre el menú vigente: cada pantalla y acceso pasa a su grupo
+     * nuevo conservando lo que ya se personalizó (nombre, icono, visibilidad y permiso de la opción); los enlaces propios y
+     * los grupos creados a mano se quedan como están. Sirve cuando el menú ya se guardó y los cambios del código no llegan solos.
+     */
+    public static function applyRecommended(): array
+    {
+        $current = collect(self::load());
+        $byRef = $current->pluck('items')->flatten(1)->keyBy(fn ($i) => $i['kind'].':'.$i['ref']);
+        $groupVisible = $current->mapWithKeys(fn ($g) => [$g['key'] => $g['visible']]);
+
+        $groups = [];
+        foreach (self::defaults() as $default) {
+            $items = array_map(function ($item) use ($byRef) {
+                $old = $byRef->get($item['kind'].':'.$item['ref']);
+
+                return $old ? array_merge($item, array_intersect_key($old, array_flip(['label', 'icon', 'permission', 'new_tab', 'visible']))) : $item;
+            }, $default['items']);
+            $groups[] = array_merge($default, ['visible' => $groupVisible->get($default['key'], true), 'items' => $items]);
+        }
+
+        // Lo que no es del código sigue donde estaba: enlaces propios y grupos creados a mano
+        $defaultKeys = collect($groups)->pluck('key')->all();
+        foreach ($current as $group) {
+            $links = array_values(array_filter($group['items'], fn ($i) => $i['kind'] === 'link'));
+            if (in_array($group['key'], $defaultKeys, true)) {
+                if ($links !== []) {
+                    $idx = array_search($group['key'], $defaultKeys, true);
+                    $groups[$idx]['items'] = array_merge($groups[$idx]['items'], $links);
+                }
+
+                continue;
+            }
+            // Un grupo del código que ya no existe (p. ej. «Clientes») queda vacío al mover sus pantallas: se descarta
+            if ($links !== []) {
+                $groups[] = array_merge($group, ['items' => $links]);
+            }
         }
 
         return $groups;

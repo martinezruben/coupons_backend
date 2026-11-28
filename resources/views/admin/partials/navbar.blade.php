@@ -36,6 +36,7 @@
                             x-on:click="open = open === '{{ $group['key'] }}' ? null : '{{ $group['key'] }}'">
                         <x-admin.snow.icon :name="$group['icon'] ?? 'squares-2x2'" class="h-5 w-5" />
                         {{ $group['label'] }}
+                        @if(($group['badge'] ?? 0) > 0)<span class="nav-badge" title="Pendientes por resolver">{{ $group['badge'] > 99 ? '99+' : $group['badge'] }}</span>@endif
                         <svg class="h-3 w-3 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
                     </button>
                     <div x-show="open === '{{ $group['key'] }}'" x-cloak class="dropdown-menu" style="margin-top: .125rem; min-width: 15rem">
@@ -43,6 +44,7 @@
                             <a href="{{ $item['url'] }}" @if(!empty($item['new_tab'])) target="_blank" rel="noopener" @endif class="dropdown-item {{ $item['active'] ? 'is-active' : '' }}" @if($item['active']) aria-current="page" @endif>
                                 <x-admin.snow.icon :name="$item['icon']" class="nav-ico" />
                                 <span class="min-w-0 flex-1">{{ $item['label'] }}</span>
+                                @if(($item['badge'] ?? 0) > 0)<span class="nav-badge">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>@endif
                             </a>
                         @endforeach
                     </div>
@@ -109,6 +111,7 @@
                     <a href="{{ $item['url'] }}" @if(!empty($item['new_tab'])) target="_blank" rel="noopener" @endif class="sidenav-link {{ $item['active'] ? 'is-active' : '' }}" @if($item['active']) aria-current="page" @endif>
                         <x-admin.snow.icon :name="$item['icon']" class="nav-ico" />
                         <span class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
+                        @if(($item['badge'] ?? 0) > 0)<span class="nav-badge">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>@endif
                     </a>
                 @endforeach
             </div>

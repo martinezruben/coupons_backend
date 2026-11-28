@@ -37,9 +37,9 @@ class MenuEditorTest extends TestCase
 
     public function test_the_menu_is_seeded_from_the_current_structure(): void
     {
-        $this->assertSame(5, DB::table('menu_groups')->count());
-        $this->assertSame(['customers', 'coupons', 'reports', 'infra', 'system'], DB::table('menu_groups')->orderBy('position')->pluck('key')->all());
-        $this->assertSame(['coupon-batches', 'coupon-activations', 'coupons'], DB::table('menu_items')->join('menu_groups', 'menu_groups.id', '=', 'menu_items.menu_group_id')->where('key', 'coupons')->orderBy('menu_items.position')->limit(3)->pluck('ref')->all());
+        $this->assertSame(6, DB::table('menu_groups')->count());
+        $this->assertSame(['operation', 'coupons', 'reports', 'infra', 'access', 'system'], DB::table('menu_groups')->orderBy('position')->pluck('key')->all());
+        $this->assertSame(['customers', 'coupon-batches', 'coupon-activations'], DB::table('menu_items')->join('menu_groups', 'menu_groups.id', '=', 'menu_items.menu_group_id')->where('key', 'coupons')->orderBy('menu_items.position')->limit(3)->pluck('ref')->all());
         $this->assertContains('menu-editor', DB::table('menu_items')->pluck('ref')->all());
     }
 
@@ -87,12 +87,12 @@ class MenuEditorTest extends TestCase
         }
         unset($i);
         // El grupo de infraestructura pasa al principio
-        $groups = [$groups[3], $groups[0], $groups[1], $groups[2], $groups[4]];
+        $groups = [$groups[3], $groups[0], $groups[1], $groups[2], $groups[4], $groups[5]];
 
         $this->save($groups)->assertSessionHasNoErrors()->assertRedirect(route('admin.menu.index'));
 
         $nav = collect(AdminNavigation::groups($this->super()));
-        $this->assertSame('Infraestructura', $nav->first()['label']);
+        $this->assertSame('Localidades y equipos', $nav->first()['label']);
         $coupons = $nav->firstWhere('label', 'Cupones y lotes');
         $this->assertSame('ticket', $coupons['icon']);
         $this->assertNotContains('Reglas de uso', collect($coupons['items'])->pluck('label'));
@@ -150,11 +150,11 @@ class MenuEditorTest extends TestCase
         foreach (['javascript:alert(1)', '//evil.com', 'http://inseguro.com', 'ftp://x'] as $url) {
             $bad = $base;
             $bad[0]['items'][] = ['kind' => 'link', 'label' => 'X', 'url' => $url];
-            $this->save($bad)->assertSessionHasErrors('groups.0.items.1.url');
+            $this->save($bad)->assertSessionHasErrors('groups.0.items.'.count($base[0]['items']).'.url');
         }
         $noName = $base;
         $noName[0]['items'][] = ['kind' => 'link', 'label' => '', 'url' => '/admin'];
-        $this->save($noName)->assertSessionHasErrors('groups.0.items.1.label');
+        $this->save($noName)->assertSessionHasErrors('groups.0.items.'.count($base[0]['items']).'.label');
 
         // Grupo sin nombre y payload ilegible
         $noGroupName = $base;
@@ -163,7 +163,7 @@ class MenuEditorTest extends TestCase
         $this->put(route('admin.menu.update'), ['payload' => 'no es json'])->assertSessionHasErrors('payload');
 
         // Nada de lo anterior cambió el menú
-        $this->assertSame('Clientes', DB::table('menu_groups')->orderBy('position')->value('label'));
+        $this->assertSame('Operación', DB::table('menu_groups')->orderBy('position')->value('label'));
     }
 
     public function test_the_editor_entry_cannot_be_hidden_and_groups_can_be_added(): void
@@ -194,8 +194,8 @@ class MenuEditorTest extends TestCase
         $groups[0]['visible'] = false;
         $this->save($groups)->assertSessionHasNoErrors();
 
-        $this->assertNotContains('Clientes', collect(AdminNavigation::groups($this->super()))->pluck('label'));
-        $this->assertStringNotContainsString('>Clientes<', preg_replace('/\s+/', '', $this->get(route('admin.dashboard'))->getContent()) ?: '');
+        $this->assertNotContains('Operación', collect(AdminNavigation::groups($this->super()))->pluck('label'));
+        $this->assertStringNotContainsString('>Operación<', preg_replace('/\s+/', '', $this->get(route('admin.dashboard'))->getContent()) ?: '');
     }
 
     public function test_new_screens_in_code_are_appended_to_their_group_and_empty_tables_fall_back_to_the_defaults(): void
@@ -208,7 +208,7 @@ class MenuEditorTest extends TestCase
         // Sin datos guardados se usa el menú original
         DB::table('menu_items')->delete();
         DB::table('menu_groups')->delete();
-        $this->assertSame(5, count(MenuStructure::load()));
+        $this->assertSame(6, count(MenuStructure::load()));
         $this->assertContains('Lotes de cupones', collect(AdminNavigation::groups($this->super()))->pluck('items')->flatten(1)->pluck('label'));
     }
 
@@ -216,16 +216,16 @@ class MenuEditorTest extends TestCase
     {
         $this->actingAs($this->super(), 'admin');
         $groups = $this->current();
-        $groups[0]['label'] = 'Mis clientes';
+        $groups[0]['label'] = 'Mi operación';
         $this->save($groups)->assertSessionHasNoErrors();
 
         $log = AdminAuditLog::where('entity_type', 'Menu')->latest('created_at')->first();
         $this->assertSame('Actualizó el menú del panel', $log->summary);
-        $this->assertStringContainsString('Clientes:', $log->changes['estructura'][0]);
-        $this->assertStringContainsString('Mis clientes:', $log->changes['estructura'][1]);
+        $this->assertStringContainsString('Operación:', $log->changes['estructura'][0]);
+        $this->assertStringContainsString('Mi operación:', $log->changes['estructura'][1]);
 
         $this->post(route('admin.menu.reset'))->assertRedirect(route('admin.menu.index'));
-        $this->assertSame('Clientes', DB::table('menu_groups')->orderBy('position')->value('label'));
+        $this->assertSame('Operación', DB::table('menu_groups')->orderBy('position')->value('label'));
         $this->assertTrue(AdminAuditLog::where('summary', 'Restableció el menú del panel al original')->exists());
     }
 

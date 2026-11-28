@@ -113,7 +113,7 @@ class AdminPanelUxTest extends TestCase
 
         $html = $res->getContent();
         // secciones con el mismo nombre que el menú
-        foreach (['Clientes', 'Cupones', 'Reportes', 'Infraestructura', 'Configuración'] as $section) {
+        foreach (['Operación', 'Cupones', 'Reportes', 'Localidades y equipos', 'Accesos', 'Sistema'] as $section) {
             $this->assertStringContainsString($section, $html);
         }
     }
