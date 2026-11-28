@@ -457,6 +457,7 @@ return [
     'coupon-transactions' => [
         'model' => CouponTransaction::class,
         'label' => 'Cobros de cupones',
+        'exclude_from_nav' => true, // la entrada del menú es «Transacciones por localidad» (reporte con filtros y exportación); esta pantalla conserva sus permisos
         'description' => 'Cobros, recargas y reversas',
         'icon' => 'receipt-percent',
         'readonly' => true,

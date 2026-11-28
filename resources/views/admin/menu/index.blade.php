@@ -3,6 +3,10 @@
         <div class="flex flex-wrap items-end justify-between gap-5">
             <p class="max-w-[620px] text-[15px] text-slate-600">Administra los grupos (padres) y sus opciones (hijos) de la barra de navegación: cambia nombres e iconos, reordena, mueve opciones entre grupos, oculta lo que no uses y agrega enlaces propios. Cada persona seguirá viendo solo lo que sus permisos le permiten.</p>
             <div class="flex flex-wrap gap-2.5">
+                <form method="POST" action="{{ route('admin.menu.apply-recommended') }}" onsubmit="return confirm('Se reorganizan las opciones en los grupos recomendados (Operación, Cupones, Reportes, Localidades y equipos, Accesos y Sistema). Conservamos los nombres, iconos y enlaces propios que ya pusiste. ¿Continuar?');">
+                    @csrf
+                    <button type="submit" class="snow-btn-secondary" title="Mueve cada opción a su grupo recomendado sin perder tus personalizaciones">Aplicar organización recomendada</button>
+                </form>
                 <form method="POST" action="{{ route('admin.menu.reset') }}" onsubmit="return confirm('¿Restablecer el menú al original? Se pierden los cambios guardados.');">
                     @csrf
                     <button type="submit" class="snow-btn-secondary">Restablecer</button>

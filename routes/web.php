@@ -86,6 +86,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::get('/menu', [MenuEditorController::class, 'index'])->name('menu.index');
         Route::put('/menu', [MenuEditorController::class, 'update'])->name('menu.update');
+        Route::post('/menu/apply-recommended', [MenuEditorController::class, 'applyRecommended'])->name('menu.apply-recommended');
         Route::post('/menu/reset', [MenuEditorController::class, 'reset'])->name('menu.reset');
         Route::get('/rbac', [RoleRbacMatrixController::class, 'index'])->name('rbac.matrix.index');
         Route::get('/rbac/roles/{role}', [RoleRbacMatrixController::class, 'edit'])->name('rbac.matrix.edit');

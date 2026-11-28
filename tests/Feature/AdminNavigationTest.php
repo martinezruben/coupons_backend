@@ -76,7 +76,7 @@ class AdminNavigationTest extends TestCase
         // Barra horizontal con un desplegable por sección y la página actual marcada
         $this->assertStringContainsString('class="topnav"', $html);
         $this->assertStringNotContainsString('<aside', $html);
-        foreach (['Inicio', 'Clientes', 'Cupones', 'Reportes', 'Infraestructura', 'Configuración'] as $section) {
+        foreach (['Inicio', 'Operación', 'Cupones', 'Reportes', 'Localidades y equipos', 'Accesos', 'Sistema'] as $section) {
             $this->assertStringContainsString($section, $html);
         }
         $this->assertStringContainsString('aria-current="page"', $html);

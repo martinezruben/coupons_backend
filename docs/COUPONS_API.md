@@ -304,3 +304,20 @@ Respuesta: `{scope, count, sales: [{sale_id, transaction_id, transaction_ids[], 
 - **Totales de lo filtrado** (no solo de la página): movimientos, cobrado, reversado, neto y recargado. Columnas ordenables (fecha, n.º, monto, cupón), 25/50/100 por página.
 - **Exportar CSV:** descarga todo lo filtrado, sin paginar (hasta 200 000 filas), con las mismas columnas más saldo después, turno y referencia de la venta; las celdas que parecen fórmulas se neutralizan y cada exportación queda en la auditoría con los filtros.
 - Los **números de cupón de barras salen enmascarados** (últimos 4 dígitos) en pantalla y CSV, salvo con el permiso «Exportar números completos» (`coupon_barcodes.export_full`).
+
+## Organización del menú del panel
+
+El menú se organiza por tarea, de lo diario a lo ocasional (3 a 6 opciones por grupo; un grupo sin ninguna pantalla permitida no se dibuja, así que un cajero de localidad ve casi solo «Operación»):
+
+| Grupo | Opciones |
+|---|---|
+| **Operación** (actúa sobre la localidad elegida) | Turnos · Transacciones por localidad · Alertas de seguridad · Ajustes de saldo · Reemplazos de cupón |
+| **Cupones** | Clientes · Lotes · Activaciones · Cupones · Reglas de uso · Prefijos |
+| **Reportes** | Reportes de canjes · Reporte de lotes · Reporte de clientes |
+| **Localidades y equipos** | Localidades · Dispositivos · Licencias · Usuarios de la app |
+| **Accesos** | Usuarios administradores · Roles · Permisos por rol · Permisos por usuario |
+| **Sistema** | Parámetros del sistema · Auditoría del panel · Auditoría de cupones · Bitácora de la API · Pulse · Menú del panel |
+
+- «Cobros de cupones» salió del menú (la reemplaza «Transacciones por localidad»); su pantalla y sus permisos siguen existiendo, y quien tenía `coupon_transactions.view` recibió `coupon_location_transactions.view`.
+- **Insignias de pendientes:** «Operación» y sus opciones muestran un contador rojo con las alertas de seguridad sin revisar y los ajustes de saldo y reemplazos por aprobar, solo a quien puede abrir esas pantallas (caché de un minuto).
+- **Menús ya guardados:** el cambio del código no se aplica solo si el menú ya se editó. En *Sistema → Menú del panel*, el super-admin usa **Aplicar organización recomendada**: mueve cada opción a su grupo nuevo conservando los nombres, iconos, visibilidad y enlaces propios, y los grupos creados a mano. *Restablecer* sigue volviendo al original.

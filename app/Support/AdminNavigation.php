@@ -3,7 +3,10 @@
 namespace App\Support;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Páginas del panel que puede ver un administrador, agrupadas como el menú
@@ -26,6 +29,7 @@ class AdminNavigation
 
         $currentScreen = request()->route('screen');
         $groups = [];
+        $badges = self::badges();
 
         foreach (MenuStructure::load() as $group) {
             if (! $group['visible']) {
@@ -58,6 +62,8 @@ class AdminNavigation
                         'searchable' => ! $route && ! empty($screen['model']),
                         'searchRank' => ($rank = array_search($key, self::SEARCH_FIRST, true)) === false ? 99 : $rank,
                         'new_tab' => false,
+                        // Pendientes por resolver (alertas abiertas, aprobaciones): solo se cuentan en pantallas que la persona puede abrir
+                        'badge' => (int) ($badges[$key] ?? 0),
                     ];
                 } elseif ($entry['kind'] === 'special') {
                     $special = MenuStructure::SPECIALS[$entry['ref']] ?? null;
@@ -83,10 +89,30 @@ class AdminNavigation
             $groups[] = [
                 'key' => $group['key'], 'label' => $group['label'],
                 'icon' => MenuIcons::valid($group['icon']) ? $group['icon'] : 'squares-2x2', 'items' => $items,
+                'badge' => (int) array_sum(array_column($items, 'badge')),
             ];
         }
 
         return $groups;
+    }
+
+    /**
+     * Pendientes por pantalla (alertas de seguridad sin revisar, ajustes de saldo y reemplazos por aprobar). Se calculan
+     * con una caché de un minuto: el menú se pinta en cada página.
+     *
+     * @return array<string, int>
+     */
+    public static function badges(): array
+    {
+        return Cache::remember('nav-badges', 60, function (): array {
+            $count = fn (string $table, callable $where) => Schema::hasTable($table) ? (int) $where(DB::table($table))->count() : 0;
+
+            return [
+                'coupon-security-alerts' => $count('coupon_security_alerts', fn ($q) => $q->whereNull('resolved_at')),
+                'coupon-adjustments' => $count('coupon_adjustment_requests', fn ($q) => $q->where('status', 'PENDING')),
+                'coupon-replacements' => $count('coupon_replacements', fn ($q) => $q->where('status', 'PENDING')),
+            ];
+        });
     }
 
     /**

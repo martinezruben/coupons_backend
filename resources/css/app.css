@@ -797,3 +797,6 @@ input[type='checkbox'], input[type='radio'] { accent-color: #0F3D33; }
 
 .nav-ico-box { display: inline-flex; width: 1.125rem; height: 1.125rem; color: #8E9B93; }
 .nav-ico-box svg { width: 100%; height: 100%; stroke-width: 1.6; }
+
+/* Insignia de pendientes en el menú (alertas sin revisar, aprobaciones por resolver) */
+.nav-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #b42318; color: #fff; font: 700 11px/1 Figtree, sans-serif; font-variant-numeric: tabular-nums; }
